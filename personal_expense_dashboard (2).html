@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Expense Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --income: #059669;
+      --expense: #dc2626;
+      --transfer: #7c3aed;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    header {
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #111827;
+    }
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .kpi-card .label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .kpi-card .value {
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+    .income { color: var(--income); }
+    .expense { color: var(--expense); }
+    .transfer { color: var(--transfer); }
+    .balance { color: var(--primary); }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .chart-card {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .chart-card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+      color: #111827;
+    }
+    .chart-container {
+      position: relative;
+      height: 280px;
+    }
+
+    .table-card {
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      padding: 20px;
+    }
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .table-header h2 {
+      font-size: 1.1rem;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .filters input, .filters select {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+      cursor: pointer;
+      user-select: none;
+    }
+    th:hover {
+      background: #f3f4f6;
+    }
+    tr:hover {
+      background: #f9fafb;
+    }
+    .amount-col {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge-Income { background: #d1fae5; color: #065f46; }
+    .badge-Expense { background: #fee2e2; color: #991b1b; }
+    .badge-Transfer { background: #ede9fe; color: #5b21b6; }
+    .summary-row {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Personal Expense Dashboard</h1>
+        <p>August 2026 &ndash; December 2026 &bull; 150 transactions</p>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="label">Total Income</div>
+        <div class="value income" id="kpi-income">₹105,000</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Total Expenses</div>
+        <div class="value expense" id="kpi-expense">₹100,633</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Transfers to Savings</div>
+        <div class="value transfer" id="kpi-transfer">₹15,000</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Remaining Balance</div>
+        <div class="value balance" id="kpi-balance">₹-10,633</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h2>Monthly Income vs Expenses</h2>
+        <div class="chart-container">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h2>Expenses by Category</h2>
+        <div class="chart-container">
+          <canvas id="categoryChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h2>Expenses by Payment Method</h2>
+        <div class="chart-container">
+          <canvas id="pmChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-header">
+        <h2>All Transactions</h2>
+        <div class="filters">
+          <input type="text" id="searchInput" placeholder="Search description..." />
+          <select id="typeFilter">
+            <option value="">All Types</option>
+            <option value="Expense">Expense</option><option value="Income">Income</option><option value="Transfer">Transfer</option>
+          </select>
+          <select id="categoryFilter">
+            <option value="">All Categories</option>
+            <option value="EMI / Loans">EMI / Loans</option><option value="Education">Education</option><option value="Entertainment">Entertainment</option><option value="Food & Dining">Food & Dining</option><option value="Groceries">Groceries</option><option value="Healthcare">Healthcare</option><option value="Housing">Housing</option><option value="Income">Income</option><option value="Shopping">Shopping</option><option value="Subscriptions">Subscriptions</option><option value="Transfer">Transfer</option><option value="Transport">Transport</option><option value="Utilities">Utilities</option>
+          </select>
+          <select id="pmFilter">
+            <option value="">All Payment Methods</option>
+            <option value="Auto-debit">Auto-debit</option><option value="Bank transfer">Bank transfer</option><option value="Card">Card</option><option value="UPI">UPI</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="sortTable('date_str')">Date &#x25B4;&#x25BE;</th>
+              <th onclick="sortTable('description')">Description &#x25B4;&#x25BE;</th>
+              <th onclick="sortTable('category')">Category &#x25B4;&#x25BE;</th>
+              <th onclick="sortTable('type')">Type &#x25B4;&#x25BE;</th>
+              <th onclick="sortTable('payment_method')">Payment Method &#x25B4;&#x25BE;</th>
+              <th onclick="sortTable('amount')" style="text-align:right;">Amount (₹) &#x25B4;&#x25BE;</th>
+            </tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+      <div class="summary-row">
+        <span id="rowCount"></span>
+        <span id="filteredSum"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const transactions = [{"date_str": "2026-08-01", "description": "Salary - Infopark employer", "category": "Income", "amount": 35000, "type": "Income", "payment_method": "Bank transfer", "month": "2026-08"}, {"date_str": "2026-08-01", "description": "Supermarket", "category": "Groceries", "amount": 1058, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-01", "description": "Supermarket", "category": "Groceries", "amount": 908, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-02", "description": "Uber", "category": "Transport", "amount": 161, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-02", "description": "Swiggy", "category": "Food & Dining", "amount": 178, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-02", "description": "Room rent", "category": "Housing", "amount": 8000, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-03", "description": "Movie", "category": "Entertainment", "amount": 235, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-04", "description": "Swiggy", "category": "Food & Dining", "amount": 276, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-04", "description": "Cafe", "category": "Food & Dining", "amount": 158, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-04", "description": "Zomato", "category": "Food & Dining", "amount": 173, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-05", "description": "Amazon", "category": "Shopping", "amount": 2201, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-05", "description": "Netflix", "category": "Subscriptions", "amount": 199, "type": "Expense", "payment_method": "Card", "month": "2026-08"}, {"date_str": "2026-08-05", "description": "Jio recharge", "category": "Utilities", "amount": 349, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-05", "description": "Swiggy", "category": "Food & Dining", "amount": 193, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-06", "description": "Zomato", "category": "Food & Dining", "amount": 420, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-06", "description": "Swiggy", "category": "Food & Dining", "amount": 274, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-07", "description": "Transfer to savings account", "category": "Transfer", "amount": 5000, "type": "Transfer", "payment_method": "Bank transfer", "month": "2026-08"}, {"date_str": "2026-08-08", "description": "Books", "category": "Education", "amount": 531, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-09", "description": "Supermarket", "category": "Groceries", "amount": 495, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-09", "description": "Petrol", "category": "Transport", "amount": 290, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-09", "description": "Cafe", "category": "Food & Dining", "amount": 233, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-10", "description": "Swiggy", "category": "Food & Dining", "amount": 446, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-10", "description": "Supermarket", "category": "Groceries", "amount": 619, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-10", "description": "Bus pass", "category": "Transport", "amount": 500, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-10", "description": "Two-wheeler EMI", "category": "EMI / Loans", "amount": 3200, "type": "Expense", "payment_method": "Auto-debit", "month": "2026-08"}, {"date_str": "2026-08-11", "description": "Cafe", "category": "Food & Dining", "amount": 212, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-11", "description": "Amazon", "category": "Shopping", "amount": 2269, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-13", "description": "Movie", "category": "Entertainment", "amount": 403, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-13", "description": "Cafe", "category": "Food & Dining", "amount": 118, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-15", "description": "Books", "category": "Education", "amount": 348, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-15", "description": "Supermarket", "category": "Groceries", "amount": 557, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-16", "description": "Zomato", "category": "Food & Dining", "amount": 288, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-18", "description": "Supermarket", "category": "Groceries", "amount": 763, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-21", "description": "Petrol", "category": "Transport", "amount": 340, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-22", "description": "Petrol", "category": "Transport", "amount": 411, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-23", "description": "Supermarket", "category": "Groceries", "amount": 1126, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-26", "description": "Supermarket", "category": "Groceries", "amount": 809, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-26", "description": "Swiggy", "category": "Food & Dining", "amount": 236, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-27", "description": "Supermarket", "category": "Groceries", "amount": 806, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-28", "description": "Zomato", "category": "Food & Dining", "amount": 205, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-29", "description": "Swiggy", "category": "Food & Dining", "amount": 321, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-29", "description": "Supermarket", "category": "Groceries", "amount": 389, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-30", "description": "Swiggy", "category": "Food & Dining", "amount": 421, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-30", "description": "Zomato", "category": "Food & Dining", "amount": 452, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-30", "description": "Petrol", "category": "Transport", "amount": 285, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-08-31", "description": "Movie", "category": "Entertainment", "amount": 301, "type": "Expense", "payment_method": "UPI", "month": "2026-08"}, {"date_str": "2026-09-01", "description": "Salary - Infopark employer", "category": "Income", "amount": 35000, "type": "Income", "payment_method": "Bank transfer", "month": "2026-09"}, {"date_str": "2026-09-02", "description": "Uber", "category": "Transport", "amount": 230, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-02", "description": "Pharmacy", "category": "Healthcare", "amount": 437, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-02", "description": "Room rent", "category": "Housing", "amount": 8000, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-03", "description": "Zomato", "category": "Food & Dining", "amount": 183, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-05", "description": "Swiggy", "category": "Food & Dining", "amount": 458, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-05", "description": "Jio recharge", "category": "Utilities", "amount": 349, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-05", "description": "Netflix", "category": "Subscriptions", "amount": 199, "type": "Expense", "payment_method": "Card", "month": "2026-09"}, {"date_str": "2026-09-05", "description": "Zomato", "category": "Food & Dining", "amount": 231, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-07", "description": "Transfer to savings account", "category": "Transfer", "amount": 5000, "type": "Transfer", "payment_method": "Bank transfer", "month": "2026-09"}, {"date_str": "2026-09-07", "description": "Petrol", "category": "Transport", "amount": 218, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-08", "description": "Zomato", "category": "Food & Dining", "amount": 259, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-09", "description": "Amazon", "category": "Shopping", "amount": 1814, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-10", "description": "Swiggy", "category": "Food & Dining", "amount": 365, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-10", "description": "Two-wheeler EMI", "category": "EMI / Loans", "amount": 3200, "type": "Expense", "payment_method": "Auto-debit", "month": "2026-09"}, {"date_str": "2026-09-11", "description": "Books", "category": "Education", "amount": 608, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-12", "description": "Petrol", "category": "Transport", "amount": 373, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-13", "description": "Cafe", "category": "Food & Dining", "amount": 63, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-13", "description": "Movie", "category": "Entertainment", "amount": 202, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-14", "description": "Swiggy", "category": "Food & Dining", "amount": 302, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-16", "description": "Amazon", "category": "Shopping", "amount": 418, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-17", "description": "Swiggy", "category": "Food & Dining", "amount": 224, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-18", "description": "Swiggy", "category": "Food & Dining", "amount": 200, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-18", "description": "Zomato", "category": "Food & Dining", "amount": 199, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-18", "description": "Cafe", "category": "Food & Dining", "amount": 186, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-19", "description": "Swiggy", "category": "Food & Dining", "amount": 395, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-19", "description": "Swiggy", "category": "Food & Dining", "amount": 313, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-19", "description": "Supermarket", "category": "Groceries", "amount": 938, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-20", "description": "Pharmacy", "category": "Healthcare", "amount": 491, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-20", "description": "Uber", "category": "Transport", "amount": 344, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-22", "description": "Petrol", "category": "Transport", "amount": 283, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-22", "description": "Movie", "category": "Entertainment", "amount": 205, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-22", "description": "Swiggy", "category": "Food & Dining", "amount": 468, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-24", "description": "Movie", "category": "Entertainment", "amount": 427, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-25", "description": "Amazon", "category": "Shopping", "amount": 563, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-26", "description": "Cafe", "category": "Food & Dining", "amount": 247, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-26", "description": "Uber", "category": "Transport", "amount": 140, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-27", "description": "Supermarket", "category": "Groceries", "amount": 875, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-28", "description": "Cafe", "category": "Food & Dining", "amount": 80, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-28", "description": "Zomato", "category": "Food & Dining", "amount": 284, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-29", "description": "Cafe", "category": "Food & Dining", "amount": 79, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-29", "description": "Petrol", "category": "Transport", "amount": 337, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-29", "description": "Supermarket", "category": "Groceries", "amount": 989, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-29", "description": "Cafe", "category": "Food & Dining", "amount": 183, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-30", "description": "Zomato", "category": "Food & Dining", "amount": 288, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-09-30", "description": "Cafe", "category": "Food & Dining", "amount": 180, "type": "Expense", "payment_method": "UPI", "month": "2026-09"}, {"date_str": "2026-10-01", "description": "Swiggy", "category": "Food & Dining", "amount": 614, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-01", "description": "Salary - Infopark employer", "category": "Income", "amount": 35000, "type": "Income", "payment_method": "Bank transfer", "month": "2026-10"}, {"date_str": "2026-10-02", "description": "Amazon", "category": "Shopping", "amount": 1668, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-02", "description": "Supermarket", "category": "Groceries", "amount": 417, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-02", "description": "Room rent", "category": "Housing", "amount": 8000, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-05", "description": "Netflix", "category": "Subscriptions", "amount": 199, "type": "Expense", "payment_method": "Card", "month": "2026-10"}, {"date_str": "2026-10-05", "description": "Pharmacy", "category": "Healthcare", "amount": 180, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-05", "description": "Supermarket", "category": "Groceries", "amount": 545, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-05", "description": "Jio recharge", "category": "Utilities", "amount": 349, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-05", "description": "Zomato", "category": "Food & Dining", "amount": 416, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-06", "description": "Amazon", "category": "Shopping", "amount": 588, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-06", "description": "Petrol", "category": "Transport", "amount": 425, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-06", "description": "Swiggy", "category": "Food & Dining", "amount": 512, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-06", "description": "Petrol", "category": "Transport", "amount": 580, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-06", "description": "Movie", "category": "Entertainment", "amount": 303, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-07", "description": "Petrol", "category": "Transport", "amount": 579, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-07", "description": "Amazon", "category": "Shopping", "amount": 2399, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-07", "description": "Transfer to savings account", "category": "Transfer", "amount": 5000, "type": "Transfer", "payment_method": "Bank transfer", "month": "2026-10"}, {"date_str": "2026-10-08", "description": "Cafe", "category": "Food & Dining", "amount": 139, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-08", "description": "Uber", "category": "Transport", "amount": 174, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-10", "description": "Two-wheeler EMI", "category": "EMI / Loans", "amount": 3200, "type": "Expense", "payment_method": "Auto-debit", "month": "2026-10"}, {"date_str": "2026-10-11", "description": "Uber", "category": "Transport", "amount": 83, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-11", "description": "Uber", "category": "Transport", "amount": 336, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-11", "description": "Uber", "category": "Transport", "amount": 146, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-12", "description": "Cafe", "category": "Food & Dining", "amount": 208, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-12", "description": "Supermarket", "category": "Groceries", "amount": 1178, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-13", "description": "Supermarket", "category": "Groceries", "amount": 484, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-13", "description": "Swiggy", "category": "Food & Dining", "amount": 473, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-15", "description": "Petrol", "category": "Transport", "amount": 525, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-16", "description": "Cafe", "category": "Food & Dining", "amount": 223, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-17", "description": "Movie", "category": "Entertainment", "amount": 227, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-17", "description": "Movie", "category": "Entertainment", "amount": 375, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-20", "description": "Zomato", "category": "Food & Dining", "amount": 224, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-21", "description": "Petrol", "category": "Transport", "amount": 438, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-21", "description": "Zomato", "category": "Food & Dining", "amount": 418, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-21", "description": "Petrol", "category": "Transport", "amount": 263, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-22", "description": "Supermarket", "category": "Groceries", "amount": 880, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-24", "description": "Zomato", "category": "Food & Dining", "amount": 473, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-26", "description": "Supermarket", "category": "Groceries", "amount": 475, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-26", "description": "Cafe", "category": "Food & Dining", "amount": 228, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-26", "description": "Amazon", "category": "Shopping", "amount": 476, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-27", "description": "Zomato", "category": "Food & Dining", "amount": 633, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-29", "description": "Cafe", "category": "Food & Dining", "amount": 194, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-29", "description": "Zomato", "category": "Food & Dining", "amount": 207, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-30", "description": "Swiggy", "category": "Food & Dining", "amount": 513, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-10-30", "description": "Swiggy", "category": "Food & Dining", "amount": 441, "type": "Expense", "payment_method": "UPI", "month": "2026-10"}, {"date_str": "2026-11-11", "description": "Cafe", "category": "Food & Dining", "amount": 208, "type": "Expense", "payment_method": "UPI", "month": "2026-11"}, {"date_str": "2026-11-12", "description": "Supermarket", "category": "Groceries", "amount": 118, "type": "Expense", "payment_method": "UPI", "month": "2026-11"}, {"date_str": "2026-11-13", "description": "Supermarket", "category": "Groceries", "amount": 584, "type": "Expense", "payment_method": "UPI", "month": "2026-11"}, {"date_str": "2026-11-14", "description": "Swiggy", "category": "Food & Dining", "amount": 423, "type": "Expense", "payment_method": "UPI", "month": "2026-11"}, {"date_str": "2026-11-15", "description": "Petrol", "category": "Transport", "amount": 527, "type": "Expense", "payment_method": "UPI", "month": "2026-11"}, {"date_str": "2026-11-16", "description": "Cafe", "category": "Food & Dining", "amount": 725, "type": "Expense", "payment_method": "UPI", "month": "2026-11"}, {"date_str": "2026-11-25", "description": "Swiggy", "category": "Food & Dining", "amount": 746, "type": "Expense", "payment_method": "UPI", "month": "2026-11"}, {"date_str": "2026-12-10", "description": "Supermarket", "category": "Groceries", "amount": 659, "type": "Expense", "payment_method": "UPI", "month": "2026-12"}, {"date_str": "2026-12-13", "description": "Bus pass", "category": "Transport", "amount": 400, "type": "Expense", "payment_method": "UPI", "month": "2026-12"}, {"date_str": "2026-12-18", "description": "Two-wheeler EMI", "category": "EMI / Loans", "amount": 3500, "type": "Expense", "payment_method": "Auto-debit", "month": "2026-12"}, {"date_str": "2026-12-20", "description": "Cafe", "category": "Food & Dining", "amount": 2122, "type": "Expense", "payment_method": "UPI", "month": "2026-12"}, {"date_str": "2026-12-23", "description": "Amazon", "category": "Shopping", "amount": 229, "type": "Expense", "payment_method": "UPI", "month": "2026-12"}];
+    const months = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
+    const monthlyIncome = [35000, 35000, 35000, 0, 0];
+    const monthlyExpense = [32157, 26827, 31408, 3331, 6910];
+    const monthlyTransfer = [5000, 5000, 5000, 0, 0];
+    const catLabels = ["Housing", "Food & Dining", "Groceries", "EMI / Loans", "Shopping", "Transport", "Entertainment", "Education", "Healthcare", "Utilities", "Subscriptions"];
+    const catValues = [24000, 19931, 15672, 13100, 12625, 8388, 2678, 1487, 1108, 1047, 597];
+    const pmLabels = ["UPI", "Auto-debit", "Card"];
+    const pmValues = [86936, 13100, 597];
+
+    const palette = [
+      '#2563eb', '#dc2626', '#059669', '#d97706', '#7c3aed',
+      '#db2777', '#0891b2', '#65a30d', '#ea580c', '#4f46e5', '#64748b'
+    ];
+
+    new Chart(document.getElementById('monthlyChart'), {
+      type: 'bar',
+      data: {
+        labels: months,
+        datasets: [
+          { label: 'Income', data: monthlyIncome, backgroundColor: '#059669', borderRadius: 4 },
+          { label: 'Expenses', data: monthlyExpense, backgroundColor: '#dc2626', borderRadius: 4 },
+          { label: 'Transfers', data: monthlyTransfer, backgroundColor: '#7c3aed', borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { callback: v => '₹' + v.toLocaleString('en-IN') }
+          }
+        }
+      }
+    });
+
+    new Chart(document.getElementById('categoryChart'), {
+      type: 'doughnut',
+      data: {
+        labels: catLabels,
+        datasets: [{ data: catValues, backgroundColor: palette }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: ctx => ctx.label + ': ₹' + ctx.raw.toLocaleString('en-IN')
+            }
+          }
+        }
+      }
+    });
+
+    new Chart(document.getElementById('pmChart'), {
+      type: 'pie',
+      data: {
+        labels: pmLabels,
+        datasets: [{ data: pmValues, backgroundColor: ['#2563eb', '#059669', '#d97706', '#7c3aed'] }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: ctx => ctx.label + ': ₹' + ctx.raw.toLocaleString('en-IN')
+            }
+          }
+        }
+      }
+    });
+
+    let currentSort = { key: 'date_str', asc: false };
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const t = document.getElementById('typeFilter').value;
+      const c = document.getElementById('categoryFilter').value;
+      const p = document.getElementById('pmFilter').value;
+
+      let filtered = transactions.filter(r => {
+        if (q && !r.description.toLowerCase().includes(q) && !r.category.toLowerCase().includes(q)) return false;
+        if (t && r.type !== t) return false;
+        if (c && r.category !== c) return false;
+        if (p && r.payment_method !== p) return false;
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        let valA = a[currentSort.key];
+        let valB = b[currentSort.key];
+        if (typeof valA === 'string') return currentSort.asc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        return currentSort.asc ? valA - valB : valB - valA;
+      });
+
+      const tbody = document.getElementById('txBody');
+      tbody.innerHTML = filtered.map(r => `
+        <tr>
+          <td>${r.date_str}</td>
+          <td>${r.description}</td>
+          <td>${r.category}</td>
+          <td><span class="badge badge-${r.type}">${r.type}</span></td>
+          <td>${r.payment_method}</td>
+          <td class="amount-col ${r.type.toLowerCase()}">₹${r.amount.toLocaleString('en-IN')}</td>
+        </tr>
+      `).join('');
+
+      const sum = filtered.reduce((acc, r) => acc + r.amount, 0);
+      document.getElementById('rowCount').textContent = `Showing ${filtered.length} of ${transactions.length} transactions`;
+      document.getElementById('filteredSum').textContent = `Filtered total: ₹${sum.toLocaleString('en-IN')}`;
+    }
+
+    function sortTable(key) {
+      if (currentSort.key === key) currentSort.asc = !currentSort.asc;
+      else currentSort = { key, asc: true };
+      renderTable();
+    }
+
+    ['searchInput', 'typeFilter', 'categoryFilter', 'pmFilter'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderTable);
+      document.getElementById(id).addEventListener('change', renderTable);
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>
